@@ -8,7 +8,9 @@
   function you(mount, params, ctx) {
     const { el } = AIQ.ui;
     const prefs = ctx.store.load();
-    const saved = el('p', { class: 'state', role: 'status' });
+    const saved = el('div', { role: 'status' });
+    const submit = el('button', { class: 'btn primary', type: 'submit', text: prefs.surveyDone ? 'Save changes' : 'Save and score runs' });
+    const title = el('h1', { text: prefs.surveyDone ? 'You' : 'How do you ski?' });
 
     const radios = (name, options, current) => el('div', { class: 'chips', role: 'radiogroup' }, options.map(([value, text]) =>
       el('label', { class: 'chip radio' }, [el('input', { type: 'radio', name, value, checked: value === current }), el('span', { text })])));
@@ -26,9 +28,20 @@
       });
       for (const [key] of SOFT) next[key] = f.get(key) || 'neutral';
       Object.assign(prefs, ctx.store.normalize(next));
-      saved.textContent = ctx.store.save(prefs)
-        ? 'Saved on this device. Runs on the Mountain tab are now scored for you.'
-        : 'Could not save. This browser is blocking storage, so your answers last only until you close the page.';
+      const ok = ctx.store.save(prefs);
+      saved.className = 'notice saved';
+      saved.replaceChildren(
+        el('div', {}, [
+          el('strong', { text: ok ? 'Saved.' : 'Not saved.' }),
+          el('p', { text: ok
+            ? 'Your answers are stored on this device. Runs are now scored for you.'
+            : 'This browser is blocking storage, so your answers last only until you close the page.' })
+        ]),
+        el('a', { class: 'btn primary', href: '#/mountain', text: 'See your runs' })
+      );
+      submit.textContent = 'Save changes';
+      title.textContent = 'You';
+      saved.scrollIntoView({ block: 'nearest' });
     } }, [
       el('h2', { text: 'Where you ski from' }),
       el('label', { for: 'homeState', text: 'Home state' }), state,
@@ -42,12 +55,12 @@
       el('div', { class: 'label', text }),
       radios(key, [['prefer', 'Prefer'], ['neutral', 'No preference'], ['avoid', 'Avoid']], prefs[key])
     ])).concat([
-      el('button', { class: 'btn primary', type: 'submit', text: prefs.surveyDone ? 'Save changes' : 'Save and score runs' }),
+      submit,
       saved
     ]));
 
     mount.append(el('header', { class: 'hero' }, [
-      el('h1', { text: prefs.surveyDone ? 'You' : 'How do you ski?' }),
+      title,
       el('p', { class: 'muted', text: 'Your answers stay in this browser. There are no accounts yet.' })
     ]), form);
     return null;
