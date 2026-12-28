@@ -1,0 +1,56 @@
+# AlpineIQ
+
+Ski resort maps and run suggestions, starting with Colorado.
+
+© 2026 Veerdil Girdhar
+
+## What works in this first build
+
+- **Explore**: every Colorado resort on one map, with search.
+- **Mountain**: a resort's runs, lifts, parking, bus and shuttle stops and hotels on a 3D map. Filter by difficulty, or by "Fits me".
+- **You**: the survey and preferences. A hard limit (the hardest run you want) and soft preferences (groomed, moguls, trees).
+- **Plan**: a placeholder that says what is coming.
+
+## Run it
+
+Open `index.html` in Chrome or Edge. There is nothing to install. It needs an internet connection for the map.
+
+## Check it
+
+```
+npm run check
+npm test
+```
+
+Both need only Node.js 22 or newer. GitHub runs them on every push (see the Actions tab).
+
+## How it is put together
+
+| File | Job |
+| --- | --- |
+| `src/scoring.js` | The scoring engine: eligibility gate, features, weights, reasons |
+| `src/osm.js` | Reads runs, lifts, parking, stops and hotels from OpenStreetMap |
+| `src/store.js` | Saves the skier's answers in the browser |
+| `src/data/resorts.js` | The Colorado resort list |
+| `src/views/` | One file per tab |
+| `tests/` | Tests for the three logic files |
+
+There is no framework and no build step yet, so the page runs straight from the files.
+
+## Rules this project keeps
+
+- Unknown stays unknown. A missing difficulty, parking fee or website is shown as missing, never guessed.
+- No resort statistics, hotel prices or availability are made up.
+- No API keys in the page.
+- Maps and scores are planning aids. They do not replace resort signs, closures or ski patrol.
+
+## Not built yet
+
+Resort match scores, snow and weather, live lift status, trip planning, accounts, and the "Ski today" pick. Resort coordinates are approximate and need checking.
+
+## Data and credits
+
+- Map data © OpenStreetMap contributors, under the Open Database License (ODbL). Anything AlpineIQ derives from it must stay open under the same licence.
+- Base map from OpenFreeMap (OpenMapTiles schema). Map engine: MapLibre GL JS.
+- Elevation from Mapzen terrain tiles hosted on AWS Open Data.
+- Run and lift data is fetched from the public Overpass API, which is a shared free service. Before launch this needs our own copy of the data.
