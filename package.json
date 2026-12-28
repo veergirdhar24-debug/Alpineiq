@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "AlpineIQ: ski resort maps and run suggestions for ten US states.",
   "scripts": {
-    "check": "for f in src/*.js src/views/*.js src/data/*.js; do node --check \"$f\" || exit 1; done",
+    "check": "for f in src/*.js src/views/*.js src/data/*.js worker/*.mjs; do node --check \"$f\" || exit 1; done",
     "test": "node --test tests/*.test.js"
   }
 }

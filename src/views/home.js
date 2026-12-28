@@ -53,7 +53,10 @@
         pickHead(r.name),
         el('p', { class: 'muted', text: AIQ.states[r.state] }),
         el('p', { text: 'Resort match scores are not shown yet. They need terrain and snow data that has not been connected, and AlpineIQ does not guess.' }),
-        el('a', { class: 'btn primary', href: '#/mountain?resort=' + r.id, text: 'Open the mountain map' })
+        el('div', { class: 'row' }, [
+          el('a', { class: 'btn primary', href: '#/mountain?resort=' + r.id, text: 'Open the mountain map' }),
+          el('a', { class: 'btn', href: '#/plan?resort=' + r.id, text: 'Plan a day here' })
+        ])
       );
       if (map) map.flyTo({ center: [r.lon, r.lat], zoom: 10.5 });
     }

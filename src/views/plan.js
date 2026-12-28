@@ -1,19 +1,121 @@
-// Plan: not built yet. This page says so plainly.
+// Plan: builds a ski day from the runs that fit the skier, then optionally
+// asks the planning assistant to write it up.
 (function (root) {
   const AIQ = root.AIQ;
-  function plan(mount) {
-    const { el } = AIQ.ui;
-    mount.append(el('header', { class: 'hero' }, [
-      el('h1', { text: 'Plan' }),
-      el('p', { class: 'muted', text: 'Trip planning comes in a later build.' })
-    ]), el('div', { class: 'card narrow' }, [
-      el('h2', { text: 'What will be here' }),
-      el('p', { text: 'A day-by-day trip, how to get from where you sleep to the lifts, and parking rules.' }),
-      el('h2', { text: 'What will not' }),
-      el('p', { text: 'Hotel prices and availability, until a booking provider is connected. AlpineIQ links to the hotel instead of showing a number it cannot stand behind.' }),
-      el('a', { class: 'btn primary', href: '#/mountain', text: 'See parking and stops on the Mountain tab' })
+  const OVERPASS = 'https://overpass-api.de/api/interpreter';
+  const LABEL = { green: 'Green', blue: 'Blue', black: 'Black', double: 'Double black' };
+
+  function plan(mount, params, ctx) {
+    const { el, fill } = AIQ.ui;
+    const prefs = ctx.store.load();
+    const ctrl = new AbortController();
+    let dead = false, length = 'half';
+    let resort = AIQ.resorts.find((r) => r.id === params.get('resort')) || null;
+
+    const head = el('header', { class: 'hero' }, [
+      el('h1', { text: 'Plan a ski day' }),
+      el('p', { class: 'muted', text: 'Pick a mountain and how long you have. AlpineIQ orders the runs that fit you.' })
+    ]);
+
+    if (!prefs.surveyDone) {
+      mount.append(head, el('div', { class: 'notice' }, [
+        el('div', {}, [el('strong', { text: 'First, say how you ski.' }), el('p', { text: 'A plan needs your hard limit and what you like.' })]),
+        el('a', { class: 'btn primary', href: '#/you', text: 'Set up' })
+      ]));
+      return null;
+    }
+
+    const picker = el('select', { class: 'field', 'aria-label': 'Resort', onchange: (e) => { resort = AIQ.resorts.find((r) => r.id === e.target.value) || null; } },
+      [el('option', { value: '', text: 'Choose a resort' })].concat(Object.keys(AIQ.states).map((st) =>
+        el('optgroup', { label: AIQ.states[st] }, AIQ.resorts.filter((r) => r.state === st)
+          .map((r) => el('option', { value: r.id, text: r.name, selected: !!resort && r.id === resort.id }))))));
+
+    const lengths = el('div', { class: 'chips' }, Object.keys(AIQ.planner.SHAPES).map((key) => el('button', {
+      class: 'chip', type: 'button', 'aria-pressed': String(key === length), text: AIQ.planner.SHAPES[key].label,
+      onclick: (e) => { length = key; for (const b of lengths.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); }
+    })));
+
+    const status = el('p', { class: 'state', role: 'status' });
+    const out = el('div');
+
+    const runRow = (g) => el('div', { class: 'run static' }, [
+      el('span', { class: 'dot ' + g.level }),
+      el('span', { class: 'run-main' }, [el('strong', { text: g.name }), el('small', { text: LABEL[g.level] + ' · ' + g.miles.toFixed(1) + ' mi · ' + g.fit.reasons.join(' · ') })]),
+      el('span', { class: 'score', text: g.fit.score + '%' })
+    ]);
+    const section = (title, list) => (list.length ? el('div', {}, [el('h3', { text: title })].concat(list.map(runRow))) : null);
+
+    function aiBlock(day, data) {
+      const url = AIQ.config.aiUrl;
+      if (!url) return el('p', { class: 'muted', text: 'The AI write-up is switched off until the planning assistant is set up. The plan above is complete without it.' });
+      const box = el('div', { class: 'ai' });
+      const button = el('button', { class: 'btn primary', type: 'button', text: 'Write this up for me', onclick: () => {
+        button.disabled = true;
+        fill(box, [el('p', { class: 'state', text: 'Writing your plan.' })]);
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+          body: JSON.stringify(AIQ.planner.toFacts(day, resort, AIQ.states[resort.state], prefs, data.nearest)) })
+          .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+          .then(({ ok, j }) => {
+            if (dead) return;
+            if (!ok || !j.text) throw new Error('unavailable');
+            fill(box, [el('p', { class: 'ai-text', text: j.text }),
+              el('p', { class: 'muted', text: 'Written by AI from the list above. If the two disagree, trust the list.' })]);
+          })
+          .catch(() => {
+            if (dead) return;
+            button.disabled = false;
+            fill(box, [el('p', { class: 'state', text: 'The AI write-up is unavailable right now. The free daily allowance may be used up. Your plan above is complete without it.' })]);
+          });
+      } });
+      return el('div', {}, [el('h3', { text: 'Want it in words?' }), button, box]);
+    }
+
+    function build() {
+      if (!resort) { status.textContent = 'Choose a resort first.'; return; }
+      out.replaceChildren();
+      status.textContent = 'Reading the runs at ' + resort.name + '.';
+      fetch(OVERPASS + '?data=' + encodeURIComponent(AIQ.osm.buildQuery([resort.lon, resort.lat])), { signal: ctrl.signal })
+        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((json) => {
+          if (dead) return;
+          const data = AIQ.osm.parse(json.elements || [], [resort.lon, resort.lat]);
+          const day = AIQ.planner.buildDay(AIQ.osm.groupRuns(data.runs), prefs, length);
+          if (!day) {
+            status.textContent = data.runs.length
+              ? 'No mapped run here is within your limit, so there is no plan to suggest.'
+              : 'No runs are mapped here yet, so there is no plan to suggest.';
+            return;
+          }
+          status.textContent = '';
+          const n = data.nearest;
+          const place = (label, p, missing) => el('p', {}, [el('strong', { text: label + ': ' }), p ? (p.name || 'unnamed') + ', ' + p.dist.toFixed(1) + ' mi from the base' : missing]);
+          fill(out, [
+            el('h2', { text: resort.name + ' · ' + day.length }),
+            el('p', { class: 'muted', text: 'A shortlist in order. Repeat the ones you like; it is not a count of how many runs fit in the time.' }),
+            section('Warm up', day.warmup), section('Main part of the day', day.main), section('Last run', day.finish),
+            el('h3', { text: 'Getting there' }),
+            place('Closest free parking', n.free, 'none marked as free'),
+            place('Closest paid parking', n.paid, 'none marked as paid'),
+            place('Closest bus or shuttle stop', n.bus, 'none mapped nearby'),
+            el('div', {}, day.notes.map((t) => el('p', { class: 'muted', text: t }))),
+            el('a', { class: 'btn', href: '#/mountain?resort=' + resort.id, text: 'See these on the mountain map' }),
+            aiBlock(day, data)
+          ]);
+        })
+        .catch(() => {
+          if (dead) return;
+          status.textContent = 'The live map data could not be loaded, so no plan was built. Nothing has been filled in to replace it. Try again in a moment.';
+        });
+    }
+
+    mount.append(head, el('div', { class: 'card narrow form' }, [
+      el('div', { class: 'label', text: 'Mountain' }), picker,
+      el('div', { class: 'label', text: 'How long do you have?' }), lengths,
+      el('button', { class: 'btn primary', type: 'button', text: 'Build my day', onclick: build }),
+      status, out
     ]));
-    return null;
+    return () => { dead = true; ctrl.abort(); };
   }
+
   AIQ.views = Object.assign(AIQ.views || {}, { plan });
 })(window);

@@ -9,7 +9,7 @@ Ski resort maps and run suggestions for ten US states: Colorado, Utah, Californi
 - **Home**: every resort on one US map, grouped into numbered circles when zoomed out, with search and a tab for your home state.
 - **Mountain**: a resort's runs, lifts, parking, bus and shuttle stops and hotels on a 3D map. Filter by difficulty, or by "Fits me".
 - **You**: the survey and preferences. A hard limit (the hardest run you want) and soft preferences (groomed, moguls, trees).
-- **Plan**: a placeholder that says what is coming.
+- **Plan**: builds a ski day from the runs that fit you, in order: warm-up, main part, last run, plus the closest parking and stop. An optional AI write-up turns it into a paragraph (see `worker/README.md`).
 - **About**: what the app does and where its data comes from, linked from the footer.
 
 ## Run it
@@ -35,6 +35,9 @@ Both need only Node.js 22 or newer. GitHub runs them on every push (see the Acti
 | --- | --- |
 | `src/scoring.js` | The scoring engine: eligibility gate, features, weights, reasons |
 | `src/osm.js` | Reads runs, lifts, parking, stops and hotels from OpenStreetMap |
+| `src/planner.js` | The day planner. No AI: it orders the runs that fit |
+| `worker/` | The planning assistant, a Cloudflare Worker that writes the plan up |
+| `src/config.js` | The assistant's address |
 | `src/store.js` | Saves the skier's answers in the browser |
 | `src/data/resorts.js` | The resort list for the ten states |
 | `src/views/` | One file per tab |
@@ -51,7 +54,7 @@ There is no framework and no build step yet, so the page runs straight from the 
 
 ## Not built yet
 
-Resort match scores, snow and weather, live lift status, trip planning, accounts, and the "Ski today" pick. Resort coordinates are approximate and need checking.
+Resort match scores, snow and weather, live lift status, multi-day trips and lodging, lift connections between runs, accounts, and the "Ski today" pick. Resort coordinates are approximate and need checking.
 
 ## Data and credits
 
