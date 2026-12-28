@@ -36,21 +36,48 @@
       return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
     }
 
+    const { icon } = AIQ.ui;
+    let selected = null;
+    const pickHead = (text) => el('h2', { class: 'card-title' }, [icon('lift', 26), text]);
     const detail = el('div', { class: 'card detail' }, [
-      el('h2', { text: 'Pick a resort' }),
-      el('p', { class: 'muted', text: 'Search, click a dot, or click a numbered circle to zoom in on that group.' })
+      pickHead('Pick a Resort'),
+      el('p', { class: 'soft', text: 'Search, click a dot, or click a numbered circle to zoom in on that group.' })
     ]);
+    const mountainLink = () => '#/mountain' + (selected ? '?resort=' + selected.id : '');
 
     function select(r) {
       if (scope !== 'all' && r.state !== scope) setScope('all', false);
+      selected = r;
+      for (const t of tiles.querySelectorAll('a')) t.setAttribute('href', mountainLink());
       detail.replaceChildren(
-        el('h2', { text: r.name }),
+        pickHead(r.name),
         el('p', { class: 'muted', text: AIQ.states[r.state] }),
         el('p', { text: 'Resort match scores are not shown yet. They need terrain and snow data that has not been connected, and AlpineIQ does not guess.' }),
         el('a', { class: 'btn primary', href: '#/mountain?resort=' + r.id, text: 'Open the mountain map' })
       );
       if (map) map.flyTo({ center: [r.lon, r.lat], zoom: 10.5 });
     }
+
+    // Four shortcuts under the search box. Lifts, Runs and Hotels live on each mountain map.
+    const tile = (name, title, sub, attrs) => el(attrs.href ? 'a' : 'button', Object.assign({ class: 'tile' }, attrs), [
+      icon(name, 34), el('span', {}, [el('strong', { text: title }), el('small', { text: sub })])
+    ]);
+    const tiles = el('div', { class: 'tiles' }, [
+      tile('mountain', 'Resorts', AIQ.resorts.length + ' total', { 'aria-pressed': 'true', onclick: () => { setScope('all', true); mapBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }),
+      tile('lift', 'Lifts', 'On each mountain map', { href: '#/mountain' }),
+      tile('runs', 'Runs', 'By difficulty', { href: '#/mountain' }),
+      tile('bed', 'Hotels', 'Stay near the mountain', { href: '#/mountain' })
+    ]);
+
+    const quick = (name, title, attrs, note) => el(attrs.href ? 'a' : 'div', Object.assign({ class: 'quick' + (attrs.href ? '' : ' off') }, attrs), [
+      icon(name, 24), el('strong', { text: title }), note ? el('small', { text: note }) : icon('chevron', 18)
+    ]);
+    const links = el('div', { class: 'card' }, [
+      el('h2', { class: 'card-title' }, [icon('link', 26), 'Quick Links']),
+      quick('map', 'Trail Maps', { href: '#/mountain' }),
+      quick('snow', 'Live Conditions', {}, 'Not connected yet'),
+      quick('calendar', 'Resort Events', {}, 'Not connected yet')
+    ]);
 
     function setScope(key, fit) {
       scope = key;
@@ -73,7 +100,7 @@
 
     const results = el('div', { class: 'results', hidden: true });
     const search = el('input', {
-      class: 'field', type: 'search', placeholder: 'Search resorts', 'aria-label': 'Search resorts',
+      class: 'field', type: 'search', placeholder: 'Search resorts...', 'aria-label': 'Search resorts',
       oninput: () => {
         const q = search.value.trim().toLowerCase();
         const hits = q ? AIQ.resorts.filter((r) => r.name.toLowerCase().includes(q)).slice(0, 8) : [];
@@ -87,13 +114,17 @@
 
     const mapBox = el('div', { class: 'map' });
     mount.append(
-      el('header', { class: 'hero' }, [
-        el('h1', { text: 'Your next mountain awaits.' }),
-        el('p', { class: 'soft', text: AIQ.resorts.length + ' resorts across ' + stateCount + ' states. Open one to see its runs, lifts, parking, shuttle stops and hotels.' })
+      el('header', { class: 'hero big' }, [
+        el('h1', {}, ['Your Next ', el('span', { class: 'accent', text: 'Mountain' }), ' Awaits.']),
+        el('p', { class: 'soft', text: AIQ.resorts.length + ' resorts across ' + stateCount + ' states. Open one to see its runs, lifts, parking, shuttle stops and hotels.' }),
+        el('div', { class: 'searchbar' }, [icon('search', 20), search, results])
       ]),
       banner,
-      el('div', { class: 'searchbar' }, [search, results]),
-      el('div', { class: 'split' }, [el('div', { class: 'card mapcard' }, [tabs, mapBox]), detail])
+      tiles,
+      el('div', { class: 'split home' }, [
+        el('div', { class: 'card mapcard' }, [tabs, mapBox]),
+        el('div', { class: 'side' }, [detail, links])
+      ])
     );
 
     const leave = () => { dead = true; document.body.classList.remove('has-photo'); if (map) map.remove(); };

@@ -26,6 +26,8 @@
     root.scrollTo(0, 0);
   }
 
+  for (const a of document.querySelectorAll('[data-icon]')) a.prepend(AIQ.ui.icon(a.dataset.icon, a.classList.contains('brand') ? 26 : 18));
+
   root.addEventListener('hashchange', render);
   render();
 })(window);
