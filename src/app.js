@@ -7,7 +7,7 @@
 
   function route() {
     const [name, query] = location.hash.replace(/^#\/?/, '').split('?');
-    return { name: AIQ.views[name] ? name : 'explore', params: new URLSearchParams(query || '') };
+    return { name: AIQ.views[name] ? name : 'home', params: new URLSearchParams(query || '') };
   }
 
   function render() {

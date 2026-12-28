@@ -1,12 +1,12 @@
 # AlpineIQ
 
-Ski resort maps and run suggestions, starting with Colorado.
+Ski resort maps and run suggestions for ten US states: Colorado, Utah, California, Wyoming, Montana, Idaho, Washington, Oregon, New Mexico and Vermont.
 
 © 2026 Veerdil Girdhar
 
 ## What works in this first build
 
-- **Explore**: every Colorado resort on one map, with search.
+- **Home**: every resort on one US map, grouped into numbered circles when zoomed out, with search and a tab for your home state.
 - **Mountain**: a resort's runs, lifts, parking, bus and shuttle stops and hotels on a 3D map. Filter by difficulty, or by "Fits me".
 - **You**: the survey and preferences. A hard limit (the hardest run you want) and soft preferences (groomed, moguls, trees).
 - **Plan**: a placeholder that says what is coming.
@@ -14,6 +14,10 @@ Ski resort maps and run suggestions, starting with Colorado.
 ## Run it
 
 Open `index.html` in Chrome or Edge. There is nothing to install. It needs an internet connection for the map.
+
+## Home page photo
+
+Put a photo you have the rights to at `assets/home.jpg` and it becomes the background behind the Home map. Without one, the page uses a plain dark background.
 
 ## Check it
 
@@ -31,7 +35,7 @@ Both need only Node.js 22 or newer. GitHub runs them on every push (see the Acti
 | `src/scoring.js` | The scoring engine: eligibility gate, features, weights, reasons |
 | `src/osm.js` | Reads runs, lifts, parking, stops and hotels from OpenStreetMap |
 | `src/store.js` | Saves the skier's answers in the browser |
-| `src/data/resorts.js` | The Colorado resort list |
+| `src/data/resorts.js` | The resort list for the ten states |
 | `src/views/` | One file per tab |
 | `tests/` | Tests for the three logic files |
 

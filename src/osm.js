@@ -9,7 +9,7 @@
   const GROOMED = ['classic', 'classic+skating', 'skating'];
 
   function buildQuery(center, half) {
-    const h = half || 0.045;
+    const h = half || 0.06;
     const bbox = [center[1] - h, center[0] - h * 1.3, center[1] + h, center[0] + h * 1.3]
       .map((n) => n.toFixed(4)).join(',');
     return '[out:json][timeout:25];(' +

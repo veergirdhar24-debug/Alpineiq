@@ -79,3 +79,8 @@ button.result:hover { background: var(--line); }
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: space-around; padding: 8px; background: var(--bg); border-top: 1px solid var(--line); }
 }
 .notice.saved { margin: 16px 0 0; border-color: var(--green); }
+
+.soft { color: var(--soft); }
+body.has-photo { background: linear-gradient(rgba(10, 21, 34, 0.55), rgba(10, 21, 34, 0.9) 620px, #0A1522 900px), url(../assets/home.jpg) center top / cover no-repeat, #0A1522; }
+.mapcard .scope { margin: 0; padding: 12px 14px; align-items: center; border-bottom: 1px solid var(--line); }
+.result small { font-size: 12px; }

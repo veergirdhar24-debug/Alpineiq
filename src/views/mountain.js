@@ -13,8 +13,9 @@
     const resort = AIQ.resorts.find((r) => r.id === params.get('resort'));
 
     const picker = el('select', { class: 'field', 'aria-label': 'Resort', onchange: (e) => { location.hash = '#/mountain' + (e.target.value ? '?resort=' + e.target.value : ''); } },
-      [el('option', { value: '', text: 'Choose a resort' })].concat(
-        AIQ.resorts.map((r) => el('option', { value: r.id, text: r.name, selected: !!resort && r.id === resort.id }))));
+      [el('option', { value: '', text: 'Choose a resort' })].concat(Object.keys(AIQ.states).map((st) =>
+        el('optgroup', { label: AIQ.states[st] }, AIQ.resorts.filter((r) => r.state === st)
+          .map((r) => el('option', { value: r.id, text: r.name, selected: !!resort && r.id === resort.id }))))));
 
     if (!resort) {
       mount.append(el('header', { class: 'hero' }, [
@@ -134,6 +135,7 @@
       el('aside', { class: 'card panel' }, [
         picker,
         el('h1', { class: 'h2', text: resort.name }),
+        el('p', { class: 'muted', text: AIQ.states[resort.state] }),
         prefs.surveyDone ? null : el('p', { class: 'muted' }, ['Runs are not scored until you ', el('a', { href: '#/you', text: 'say how you ski' }), '.']),
         filters, status, summary, list, getting,
         el('p', { class: 'muted', text: 'F free parking · P paid parking · ? fee not recorded · bus icon shuttle or bus stop · H hotel. Click a hotel to open its website.' })
@@ -179,7 +181,7 @@
           if (p.kind !== 'hotel') return say(e.lngLat, el('div', { text: p.title }));
           if (p.website) return root.open(p.website, '_blank', 'noopener');
           return say(e.lngLat, el('div', {}, [p.title + ' has no website in the map data. ',
-            el('a', { href: 'https://www.google.com/search?q=' + encodeURIComponent((p.name || 'hotel') + ' ' + resort.name + ' Colorado'), target: '_blank', rel: 'noopener', text: 'Search for it' })]));
+            el('a', { href: 'https://www.google.com/search?q=' + encodeURIComponent((p.name || 'hotel') + ' ' + resort.name + ' ' + AIQ.states[resort.state]), target: '_blank', rel: 'noopener', text: 'Search for it' })]));
         });
         for (const id of ['runs-line', 'lifts-line', 'poi-icons']) {
           map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; });
