@@ -62,3 +62,44 @@ test('the hotel shortlist is named places, closest first, with distance to a sto
   assert.equal(facts.hotels[0].pt, undefined);
   assert.equal(planner.hotelShortlist([{ kind: 'hotel', name: 'Solo', dist: 1, pt: [0, 0] }])[0].busMiles, null);
 });
+
+test('a lift is named only when its top is next to the run', () => {
+  const g = { name: 'Cruiser', at: [-106.8, 40.46], starts: [[-106.8, 40.46], [-106.8, 40.455]] };
+  const lifts = [
+    { name: 'Far Chair', type: 'chair lift', coords: [[-106.82, 40.44], [-106.82, 40.47]] },
+    { name: 'Near Chair', type: 'chair lift', coords: [[-106.8, 40.44], [-106.8005, 40.4601]] },
+    { name: 'Upside Down', type: 'chair lift', coords: [[-106.8, 40.4601], [-106.9, 40.44]] }
+  ];
+  assert.equal(planner.liftFor(g, lifts).name, 'Near Chair');
+  assert.equal(planner.liftFor(g, [lifts[0], lifts[2]]), null);
+  assert.equal(planner.liftFor(g, []), null);
+  const day = planner.buildDay([Object.assign(run('Cruiser', 'blue', true), g)], prefs, 'short', lifts);
+  assert.equal(day.main[0].lift.name, 'Near Chair');
+  assert.equal(planner.toFacts(day, { name: 'T' }, 'Colorado', prefs, {}).runs[0].lift, 'Near Chair');
+});
+
+test('ties go to the longer run, not the alphabet', () => {
+  const day = planner.buildDay([Object.assign(run('Aardvark', 'black', true), { miles: 0.2 }), Object.assign(run('Zebra', 'black', true), { miles: 2 })], prefs, 'short');
+  assert.equal(day.main[0].name, 'Zebra');
+});
+
+test('a trip gives each day different runs until they run out', () => {
+  const many = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((n) => run(n, 'black', true)).concat([run('Easy 1', 'green', true), run('Easy 2', 'green', true), run('Easy 3', 'green', true)]);
+  const days = planner.buildTrip(many, prefs, 'short', [], ['Mon, Jan 4', 'Tue, Jan 5', 'Wed, Jan 6']);
+  assert.equal(days.length, 3);
+  assert.equal(days[1].label, 'Tue, Jan 5');
+  const d1 = days[0].main.map((g) => g.name), d2 = days[1].main.map((g) => g.name);
+  assert.ok(d2.every((n) => !d1.includes(n)));
+  assert.notEqual(days[0].warmup[0].name, days[1].warmup[0].name);
+  assert.equal(planner.buildTrip([], prefs, 'short', [], ['x']), null);
+  assert.equal(planner.buildTrip(many, prefs, 'short', [], []).length, 1);
+});
+
+test('dates become day labels, with clear errors', () => {
+  assert.deepEqual(planner.tripDays('', ''), { labels: [] });
+  assert.deepEqual(planner.tripDays('2027-01-04', '2027-01-06').labels, ['Mon, Jan 4', 'Tue, Jan 5', 'Wed, Jan 6']);
+  assert.deepEqual(planner.tripDays('2027-01-04', '').labels, ['Mon, Jan 4']);
+  assert.deepEqual(planner.tripDays('2027-02-27', '2027-03-01').labels.length, 3);
+  assert.match(planner.tripDays('2027-01-06', '2027-01-04').error, /before/);
+  assert.match(planner.tripDays('2027-01-01', '2027-02-01').error, /10 days/);
+});

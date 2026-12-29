@@ -127,10 +127,11 @@
       if (!r.name) continue;
       const g = byName.get(r.name);
       if (!g) {
-        byName.set(r.name, { name: r.name, level: r.level, groomed: r.groomed, moguls: r.moguls, trees: r.trees, miles: r.miles, at: r.coords[0] });
+        byName.set(r.name, { name: r.name, level: r.level, groomed: r.groomed, moguls: r.moguls, trees: r.trees, miles: r.miles, at: r.coords[0], starts: [r.coords[0]] });
         continue;
       }
       g.miles += r.miles;
+      g.starts.push(r.coords[0]);
       if (g.level === 'unknown' || (r.level !== 'unknown' && order.indexOf(r.level) > order.indexOf(g.level))) g.level = r.level;
       g.groomed = merge(g.groomed, r.groomed);
       g.moguls = merge(g.moguls, r.moguls);

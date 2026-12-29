@@ -179,3 +179,10 @@ a.quick:hover { transform: translateX(4px); }
 textarea.field { resize: vertical; margin: 6px 0 10px; }
 .run.static .btn { padding: 6px 12px; flex: none; }
 .detail-line { font-size: 12px; word-break: break-word; }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dates label { margin: 0; }
+.dates .field { margin-top: 6px; color-scheme: dark; }
+.run-main small.lift { color: var(--ice); }
+.day { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 4px; }
+.day-title { font-size: 20px; }
+.day-ai { margin-top: 12px; }

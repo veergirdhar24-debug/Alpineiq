@@ -14,7 +14,7 @@
 
     const head = el('header', { class: 'hero' }, [
       el('h1', { text: 'Plan a ski day' }),
-      el('p', { class: 'muted', text: 'Pick a mountain and how long you have. AlpineIQ orders the runs that fit you.' })
+      el('p', { class: 'muted', text: 'Pick a mountain and your dates. AlpineIQ orders the runs that fit you and names the lift for each.' })
     ]);
 
     if (!prefs.surveyDone) {
@@ -35,12 +35,19 @@
       onclick: (e) => { length = key; for (const b of lengths.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); }
     })));
 
+    const startDate = el('input', { class: 'field', type: 'date', id: 'tripStart', 'aria-label': 'First day' });
+    const endDate = el('input', { class: 'field', type: 'date', id: 'tripEnd', 'aria-label': 'Last day' });
+    const dates = el('div', { class: 'dates' }, [
+      el('label', { for: 'tripStart' }, ['First day', startDate]), el('label', { for: 'tripEnd' }, ['Last day', endDate])
+    ]);
+
     const status = el('p', { class: 'state', role: 'status' });
     const out = el('div');
 
     const runRow = (g) => el('div', { class: 'run static' }, [
       el('span', { class: 'dot ' + g.level }),
-      el('span', { class: 'run-main' }, [el('strong', { text: g.name }), el('small', { text: LABEL[g.level] + ' · ' + g.miles.toFixed(1) + ' mi · ' + g.fit.reasons.join(' · ') })]),
+      el('span', { class: 'run-main' }, [el('strong', { text: g.name }), el('small', { text: LABEL[g.level] + ' · ' + g.miles.toFixed(1) + ' mi · ' + g.fit.reasons.join(' · ') }),
+        el('small', { class: g.lift ? 'lift' : '', text: g.lift ? 'Take ' + (g.lift.name || 'the unnamed ' + g.lift.type) + (g.lift.name ? ' (' + g.lift.type + ')' : '') : 'No lift is mapped ending at the top of this run' })]),
       el('span', { class: 'score', text: g.fit.score + '%' })
     ]);
     const section = (title, list) => (list.length ? el('div', {}, [el('h3', { text: title })].concat(list.map(runRow))) : null);
@@ -52,7 +59,7 @@
       const url = AIQ.config.aiUrl;
       if (!url) return el('p', { class: 'muted', text: 'The AI write-up is switched off until the planning assistant is set up. The plan above is complete without it.' });
       const box = el('div', { class: 'ai' });
-      const button = el('button', { class: 'btn primary', type: 'button', text: 'Write this up for me', onclick: () => {
+      const button = el('button', { class: 'btn', type: 'button', text: 'Write this day up for me', onclick: () => {
         button.disabled = true;
         fill(box, [el('p', { class: 'state', text: 'Writing your plan.' })]);
         fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
@@ -70,7 +77,7 @@
             fill(box, [el('p', { class: 'state', text: 'The AI write-up is unavailable right now. Your plan above is complete without it.' }), why(err)]);
           });
       } });
-      return el('div', {}, [el('h3', { text: 'Want it in words?' }), button, box]);
+      return el('div', { class: 'day-ai' }, [button, box]);
     }
 
     // Describe what you want, and the assistant picks from the hotels on the map.
@@ -123,6 +130,8 @@
 
     function build() {
       if (!resort) { status.textContent = 'Choose a resort first.'; return; }
+      const when = AIQ.planner.tripDays(startDate.value, endDate.value);
+      if (when.error) { status.textContent = when.error; return; }
       out.replaceChildren();
       status.textContent = 'Reading the runs at ' + resort.name + '.';
       fetch(OVERPASS + '?data=' + encodeURIComponent(AIQ.osm.buildQuery([resort.lon, resort.lat])), { signal: ctrl.signal })
@@ -130,8 +139,8 @@
         .then((json) => {
           if (dead) return;
           const data = AIQ.osm.parse(json.elements || [], [resort.lon, resort.lat]);
-          const day = AIQ.planner.buildDay(AIQ.osm.groupRuns(data.runs), prefs, length);
-          if (!day) {
+          const days = AIQ.planner.buildTrip(AIQ.osm.groupRuns(data.runs), prefs, length, data.lifts, when.labels);
+          if (!days) {
             status.textContent = data.runs.length
               ? 'No mapped run here is within your limit, so there is no plan to suggest.'
               : 'No runs are mapped here yet, so there is no plan to suggest.';
@@ -140,19 +149,26 @@
           status.textContent = '';
           const n = data.nearest;
           const place = (label, p, missing) => el('p', {}, [el('strong', { text: label + ': ' }), p ? (p.name || 'unnamed') + ', ' + p.dist.toFixed(1) + ' mi from the base' : missing]);
-          fill(out, [
-            el('h2', { text: resort.name + ' · ' + day.length }),
-            el('p', { class: 'muted', text: 'A shortlist in order. Repeat the ones you like; it is not a count of how many runs fit in the time.' }),
+          const dayBlock = (day, i) => el('div', { class: days.length > 1 ? 'day' : '' }, [
+            days.length > 1 ? el('h2', { class: 'day-title', text: 'Day ' + (i + 1) + ' · ' + day.label }) : null,
             section('Warm up', day.warmup), section('Main part of the day', day.main), section('Last run', day.finish),
+            aiBlock(day, data)
+          ].concat(i === 0 ? day.notes.map((t) => el('p', { class: 'muted', text: t })) : []));
+          const title = resort.name + ' · ' + (days.length > 1 ? days.length + ' days, ' + days[0].label + ' to ' + days[days.length - 1].label : (days[0].label ? days[0].label + ' · ' : '') + days[0].length);
+          fill(out, [
+            el('h2', { text: title }),
+            el('p', { class: 'muted', text: 'A shortlist in order for each day. Repeat the ones you like; it is not a count of how many runs fit in the time.' +
+              (days.length > 1 ? ' Each day leads with runs the earlier days did not use.' : '') }),
+            days.length > 1 || days[0].label ? el('p', { class: 'muted', text: 'Snow, weather and what is open on these dates are not connected yet, so the plan is the same whatever the forecast.' }) : null
+          ].concat(days.map(dayBlock)).concat([
             el('h3', { text: 'Getting there' }),
             place('Closest free parking', n.free, 'none marked as free'),
             place('Closest paid parking', n.paid, 'none marked as paid'),
             place('Closest bus or shuttle stop', n.bus, 'none mapped nearby'),
-            el('div', {}, day.notes.map((t) => el('p', { class: 'muted', text: t }))),
+            el('p', { class: 'muted', text: 'The lift shown for a run is the one whose top station is mapped closest to it. Mapping can be wrong or out of date, so check the trail map and signs.' }),
             el('a', { class: 'btn', href: '#/mountain?resort=' + resort.id, text: 'See these on the mountain map' }),
-            aiBlock(day, data),
             hotelBlock(data)
-          ]);
+          ]));
         })
         .catch(() => {
           if (dead) return;
@@ -162,7 +178,8 @@
 
     mount.append(head, el('div', { class: 'card narrow form' }, [
       el('div', { class: 'label', text: 'Mountain' }), picker,
-      el('div', { class: 'label', text: 'How long do you have?' }), lengths,
+      el('div', { class: 'label', text: 'When are you going? Leave empty for a single day.' }), dates,
+      el('div', { class: 'label', text: 'How long do you ski each day?' }), lengths,
       el('button', { class: 'btn primary', type: 'button', text: 'Build my day', onclick: build }),
       status, out
     ]));

@@ -25,7 +25,9 @@ test('the prompt lists the facts and marks missing ones as not known', async () 
   const { clean, buildMessages } = await load();
   const [system, user] = buildMessages(clean(good));
   assert.match(system.content, /only the facts/);
-  assert.match(user.content, /Cruiser \(blue\)/);
+  assert.match(user.content, /Cruiser \(blue\).*lift to reach it: not known/);
+  const withLift = buildMessages(clean(Object.assign({}, good, { runs: [Object.assign({}, good.runs[0], { lift: 'Super Bee' })] })))[1];
+  assert.match(withLift.content, /lift to reach it: Super Bee/);
   assert.match(user.content, /Closest free parking: not known/);
 });
 
