@@ -11,6 +11,7 @@ Ski resort maps and run suggestions for ten US states: Colorado, Utah, Californi
 - **You**: the survey and preferences. A hard limit (the hardest run you want) and soft preferences (groomed, moguls, trees).
 - **Plan**: builds a ski day, or a trip of up to 10 days from dates you pick, from the runs that fit you: warm-up, main part, last run, the lift that reaches each run, plus the closest parking and stop. An optional AI write-up turns it into a paragraph, and a hotel finder lets you describe what you want and picks the best match from the hotels on the map (see `worker/README.md`).
 - **Live Conditions**: pick a resort to see its base-area weather now, snowfall over the last three days, and a seven-day forecast.
+- **Resort Events**: pick a resort to get a link to its own website and an events search. There is no events feed yet, so no events are listed.
 - **About**: what the app does and where its data comes from, linked from the footer.
 
 ## Run it
@@ -56,7 +57,7 @@ There is no framework and no build step yet, so the page runs straight from the 
 
 ## Not built yet
 
-Resort match scores, resort snow reports, live lift and trail status, lodging prices, full lift-to-lift routes, accounts, and the "Ski today" pick. Resort coordinates are approximate and need checking.
+Resort match scores, an events feed, resort snow reports, live lift and trail status, lodging prices, full lift-to-lift routes, accounts, and the "Ski today" pick. Resort coordinates are approximate and need checking.
 
 ## Data and credits
 

@@ -15,7 +15,7 @@
       el('p', { text: 'Base map: OpenFreeMap, using the OpenMapTiles schema. Elevation: Mapzen terrain tiles. Map engine: MapLibre GL JS.' }),
       el('p', { text: 'Resort locations are approximate and are still being checked.' }),
       el('h2', { text: 'What it does not have yet' }),
-      el('p', { text: 'Live lift and trail status, resort snow reports, resort events, hotel prices and resort match scores. These are left out until a real source is connected, so nothing shown here is a guess.' }),
+      el('p', { text: 'Live lift and trail status, resort snow reports, a list of resort events (the Events page links to each resort instead), hotel prices and resort match scores. These are left out until a real source is connected, so nothing shown here is a guess.' }),
       el('h2', { text: 'Safety' }),
       el('p', { text: 'Maps and scores are planning aids and can be wrong or out of date. Follow resort signs, closures and ski patrol.' })
     ]));

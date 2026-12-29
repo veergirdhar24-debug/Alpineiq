@@ -49,8 +49,7 @@
       if (scope !== 'all' && r.state !== scope) setScope('all', false);
       selected = r;
       for (const t of tiles.querySelectorAll('a')) t.setAttribute('href', mountainLink());
-      const live = links.querySelector('[data-follow]');
-      if (live) live.setAttribute('href', '#/conditions?resort=' + r.id);
+      for (const a of links.querySelectorAll('[data-follow]')) a.setAttribute('href', '#/' + a.getAttribute('data-follow') + '?resort=' + r.id);
       detail.replaceChildren(
         pickHead(r.name),
         el('p', { class: 'muted', text: AIQ.states[r.state] }),
@@ -82,7 +81,7 @@
       el('h2', { class: 'card-title' }, [icon('link', 26), 'Quick Links']),
       quick('map', 'Trail Maps', { href: '#/mountain' }),
       quick('snow', 'Live Conditions', { href: '#/conditions', 'data-follow': 'conditions' }),
-      quick('calendar', 'Resort Events', {}, 'Not connected yet')
+      quick('calendar', 'Resort Events', { href: '#/events', 'data-follow': 'events' })
     ]);
 
     function setScope(key, fit) {
