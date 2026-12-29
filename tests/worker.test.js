@@ -49,3 +49,37 @@ test('bad requests and model failures get clear errors', async () => {
   assert.equal((await worker.fetch(post(good), env)).status, 503);
   assert.equal((await worker.fetch(new Request('https://example.test/', { method: 'OPTIONS' }), env)).status, 204);
 });
+
+const hotelReq = { mode: 'hotel', resort: 'Testville', state: 'Colorado', wish: 'close to lifts with a pool, under $200',
+  hotels: [{ name: 'Far Inn', type: 'motel', baseMiles: 2.4, busMiles: null, features: [], stars: null, website: false },
+    { name: 'Base Lodge', type: 'hotel', baseMiles: 0.2, busMiles: 0.05, features: ['pool', 'jacuzzi with champagne'], stars: 4, website: true }] };
+
+test('hotel requests keep the wish and only known features', async () => {
+  const { cleanHotel, buildHotelMessages } = await load();
+  const f = cleanHotel(hotelReq);
+  assert.equal(f.hotels.length, 2);
+  assert.deepEqual(f.hotels[1].features, ['pool']);
+  assert.equal(f.wish, 'close to lifts with a pool, under $200');
+  const [system, user] = buildHotelMessages(f);
+  assert.match(system.content, /never state or guess/);
+  assert.match(user.content, /2\. Base Lodge \| hotel \| 0\.2 miles/);
+  assert.match(user.content, /1\. Far Inn .* stop: not known .* none recorded/);
+  assert.equal(cleanHotel(Object.assign({}, hotelReq, { wish: '' })), null);
+  assert.equal(cleanHotel(Object.assign({}, hotelReq, { hotels: [] })), null);
+});
+
+test('the pick is read from the first line and checked against the list', async () => {
+  const { readPick } = await load();
+  assert.deepEqual(readPick('PICK: 2\nBase Lodge is closest.', 2), { pick: 1, text: 'Base Lodge is closest.' });
+  assert.deepEqual(readPick('PICK: 9\nMade up.', 2), { pick: null, text: 'Made up.' });
+  assert.deepEqual(readPick('I like Base Lodge.', 2), { pick: null, text: 'I like Base Lodge.' });
+});
+
+test('the worker answers a hotel request with a pick and a reason', async () => {
+  const worker = (await load()).default;
+  let seen;
+  const res = await worker.fetch(post(hotelReq), { AI: { run: async (m, input) => { seen = input; return { response: 'PICK: 2\nBase Lodge has a pool. Price is not known.' }; } } });
+  assert.deepEqual(await res.json(), { pick: 1, text: 'Base Lodge has a pool. Price is not known.' });
+  assert.equal(seen.max_tokens, 260);
+  assert.equal((await worker.fetch(post({ mode: 'hotel', resort: 'X' }), {})).status, 400);
+});

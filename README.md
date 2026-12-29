@@ -9,7 +9,7 @@ Ski resort maps and run suggestions for ten US states: Colorado, Utah, Californi
 - **Home**: every resort on one US map, grouped into numbered circles when zoomed out, with search and a tab for your home state.
 - **Mountain**: a resort's runs, lifts, parking, bus and shuttle stops and hotels on a 3D map. Filter by difficulty, or by "Fits me".
 - **You**: the survey and preferences. A hard limit (the hardest run you want) and soft preferences (groomed, moguls, trees).
-- **Plan**: builds a ski day from the runs that fit you, in order: warm-up, main part, last run, plus the closest parking and stop. An optional AI write-up turns it into a paragraph (see `worker/README.md`).
+- **Plan**: builds a ski day from the runs that fit you, in order: warm-up, main part, last run, plus the closest parking and stop. An optional AI write-up turns it into a paragraph, and a hotel finder lets you describe what you want and picks the best match from the hotels on the map (see `worker/README.md`).
 - **About**: what the app does and where its data comes from, linked from the footer.
 
 ## Run it

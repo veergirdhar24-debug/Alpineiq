@@ -24,4 +24,4 @@ npx wrangler deploy
 
 ## What it accepts
 
-A POST with JSON facts (resort, time, limit, runs in order, closest parking and stop). It ignores every other field, so it cannot be used as a general chatbot. Anyone who finds the address could still use up the day's free allowance; that costs nothing, and the app falls back to the plain plan when it happens.
+Two kinds of POST. A day plan: JSON facts (resort, time, limit, runs in order, closest parking and stop). A hotel request: a short wish in the skier's words plus the list of mapped hotels, and the model must pick from that list. The model is told never to state prices, availability or reviews, because the app does not have them. Anyone who finds the address could still use up the day's free allowance; that costs nothing, and the app falls back to the plain plan when it happens.

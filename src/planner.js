@@ -50,7 +50,27 @@
       freeParking: place(n.free), paidParking: place(n.paid), bus: place(n.bus) };
   }
 
-  const api = { SHAPES, buildDay, toFacts };
+  // The 20 named hotels closest to the base, with only what the map data records.
+  // There are no prices, reviews or availability in it, so none are sent.
+  function hotelShortlist(pois) {
+    const geo = typeof require === 'function' ? require('./geo.js') : root.AIQ.geo;
+    const stops = pois.filter((p) => p.kind === 'bus');
+    return pois.filter((p) => p.kind === 'hotel' && p.name)
+      .sort((a, b) => a.dist - b.dist).slice(0, 20)
+      .map((h) => {
+        const lodging = h.lodging || { type: 'hotel', stars: null, features: [] };
+        const toStop = stops.length ? Math.min(...stops.map((s) => geo.milesBetween(h.pt, s.pt))) : null;
+        return { name: h.name, website: h.website, pt: h.pt, type: lodging.type, stars: lodging.stars, features: lodging.features,
+          baseMiles: Math.round(h.dist * 10) / 10, busMiles: toStop == null ? null : Math.round(toStop * 100) / 100 };
+      });
+  }
+
+  function hotelFacts(list, resort, stateName, wish) {
+    return { mode: 'hotel', resort: resort.name, state: stateName, wish: String(wish || '').slice(0, 300),
+      hotels: list.map((h) => ({ name: h.name, type: h.type, stars: h.stars, features: h.features, baseMiles: h.baseMiles, busMiles: h.busMiles, website: !!h.website })) };
+  }
+
+  const api = { SHAPES, buildDay, toFacts, hotelShortlist, hotelFacts };
   root.AIQ = Object.assign(root.AIQ || {}, { planner: api });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -58,6 +58,53 @@ export function buildMessages(f) {
   ];
 }
 
+// ---- Hotel finder: the skier describes what they want, and the model picks from our list.
+
+const FEATURES = ['pool', 'sauna', 'hot tub', 'breakfast', 'restaurant', 'bar', 'parking', 'air conditioning', 'wifi', 'wheelchair access', 'pets allowed'];
+const TYPES = ['hotel', 'motel', 'hostel', 'guest house'];
+
+export function cleanHotel(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  const wish = String(b.wish == null ? '' : b.wish).replace(/[^\p{L}\p{N} .,'&()\/$?!:;%+-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const hotels = (Array.isArray(b.hotels) ? b.hotels : []).slice(0, 20).map((h) => {
+    const o = h && typeof h === 'object' ? h : {};
+    return {
+      name: text(o.name, 60), type: pick(o.type, TYPES) || 'hotel',
+      stars: typeof o.stars === 'number' && o.stars >= 1 && o.stars <= 5 ? o.stars : null,
+      features: (Array.isArray(o.features) ? o.features : []).filter((x) => FEATURES.includes(x)).slice(0, 11),
+      baseMiles: miles(o.baseMiles), busMiles: miles(o.busMiles), website: o.website === true
+    };
+  }).filter((h) => h.name && h.baseMiles != null);
+  const resort = text(b.resort, 60);
+  return resort && wish.length >= 3 && hotels.length ? { resort, state: text(b.state, 30), wish, hotels } : null;
+}
+
+export function buildHotelMessages(f) {
+  const lines = ['Ski resort: ' + f.resort + (f.state ? ', ' + f.state : ''), 'Places to stay:'];
+  f.hotels.forEach((h, i) => lines.push((i + 1) + '. ' + h.name + ' | ' + h.type + ' | ' + h.baseMiles + ' miles from the ski base' +
+    ' | nearest bus or shuttle stop: ' + (h.busMiles == null ? 'not known' : h.busMiles + ' miles') +
+    ' | stars: ' + (h.stars == null ? 'not known' : h.stars) +
+    ' | recorded features: ' + (h.features.length ? h.features.join(', ') : 'none recorded') +
+    ' | website: ' + (h.website ? 'yes' : 'not known')));
+  lines.push('', 'What the skier wants: ' + f.wish);
+  return [
+    { role: 'system', content: 'You help a skier choose a place to stay from a numbered list. Choose only from the list. ' +
+      'The list has no prices, availability, reviews or ratings, so never state or guess them; if the skier asks about them, say they are not known and to check the hotel website. ' +
+      '"None recorded" means the map data does not say, not that the feature is missing. ' +
+      'Your first line must be exactly "PICK: " followed by the number of the best match. ' +
+      'Then, in under 90 words of plain sentences, say why it fits using only the listed facts, say honestly which wishes could not be checked, and name up to two other options from the list. ' +
+      'If the request is not about choosing a place to stay, still pick the closest place and say you can only help choose from this list.' },
+    { role: 'user', content: lines.join('\n') }
+  ];
+}
+
+// Splits "PICK: 3" off the front of the reply. Returns no pick if the number is missing or out of range.
+export function readPick(written, count) {
+  const m = /^\s*PICK:\s*(\d+)\s*/i.exec(written);
+  const n = m ? parseInt(m[1], 10) : 0;
+  return n >= 1 && n <= count ? { pick: n - 1, text: written.slice(m[0].length).trim() } : { pick: null, text: written.replace(/^\s*PICK:[^\n]*\n?/i, '').trim() };
+}
+
 const json = (data, status) => new Response(JSON.stringify(data), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, CORS) });
 
 export default {
@@ -73,13 +120,15 @@ export default {
     } catch (e) {
       return json({ error: 'The request was not valid JSON.' }, 400);
     }
-    const facts = clean(body);
-    if (!facts) return json({ error: 'The plan facts were missing or incomplete.' }, 400);
+    const hotel = body && body.mode === 'hotel';
+    const facts = hotel ? cleanHotel(body) : clean(body);
+    if (!facts) return json({ error: hotel ? 'The hotel request was missing or incomplete.' : 'The plan facts were missing or incomplete.' }, 400);
 
     try {
-      const out = await env.AI.run(MODEL, { messages: buildMessages(facts), max_tokens: 400 });
+      const out = await env.AI.run(MODEL, { messages: hotel ? buildHotelMessages(facts) : buildMessages(facts), max_tokens: hotel ? 260 : 400 });
       const written = (out && (out.response || (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content))) || '';
       if (!String(written).trim()) return json({ error: 'The model returned nothing.' }, 502);
+      if (hotel) return json(readPick(String(written).trim(), facts.hotels.length), 200);
       return json({ text: String(written).trim() }, 200);
     } catch (e) {
       // Most often this is the free daily allowance running out.

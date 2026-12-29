@@ -49,6 +49,24 @@
     return null;
   }
 
+  // Hotel details the map data sometimes records. Only a plain "yes" style value counts.
+  const HOTEL_TAGS = [
+    ['swimming_pool', 'pool'], ['sauna', 'sauna'], ['hot_tub', 'hot tub'], ['breakfast', 'breakfast'],
+    ['restaurant', 'restaurant'], ['bar', 'bar'], ['parking', 'parking'], ['air_conditioning', 'air conditioning']
+  ];
+  function hotelFeatures(tags) {
+    const out = [];
+    for (const [tag, label] of HOTEL_TAGS) if (tags[tag] && tags[tag] !== 'no') out.push(label);
+    if (tags.internet_access && tags.internet_access !== 'no') out.push('wifi');
+    if (tags.wheelchair === 'yes') out.push('wheelchair access');
+    if (tags.dog === 'yes' || tags.pets === 'yes' || tags.pets_allowed === 'yes') out.push('pets allowed');
+    return out;
+  }
+  function hotelStars(tags) {
+    const n = parseFloat(tags.stars);
+    return n >= 1 && n <= 5 ? n : null;
+  }
+
   function parse(elements, base) {
     const runs = [], lifts = [], pois = [];
     for (const el of elements) {
@@ -80,7 +98,8 @@
         pois.push({
           id: el.id, kind, name: tags.name || '', pt,
           website: kind === 'hotel' ? safeUrl(tags.website || tags['contact:website'] || tags.url) : '',
-          dist: geo.milesBetween(base, pt), nearest: false
+          dist: geo.milesBetween(base, pt), nearest: false,
+          lodging: kind === 'hotel' ? { type: String(tags.tourism).replace(/_/g, ' '), stars: hotelStars(tags), features: hotelFeatures(tags) } : null
         });
       }
     }

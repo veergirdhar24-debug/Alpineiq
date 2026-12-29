@@ -176,3 +176,5 @@ a.quick:hover { transform: translateX(4px); }
 .ai { margin-top: 12px; }
 .ai-text { white-space: pre-wrap; background: var(--raised); border: 1px solid var(--line); border-left: 3px solid var(--ice); border-radius: 10px; padding: 14px 16px; line-height: 1.6; }
 .btn[disabled] { opacity: 0.6; cursor: default; }
+textarea.field { resize: vertical; margin: 6px 0 10px; }
+.run.static .btn { padding: 6px 12px; flex: none; }

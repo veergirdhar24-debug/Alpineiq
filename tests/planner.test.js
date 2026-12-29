@@ -44,3 +44,21 @@ test('facts for the assistant carry only plan data', () => {
   assert.deepEqual(facts.freeParking, { name: 'Lot A', miles: 0.4 });
   assert.equal(facts.paidParking, null);
 });
+
+test('the hotel shortlist is named places, closest first, with distance to a stop', () => {
+  const pois = [
+    { kind: 'hotel', name: 'Far Inn', dist: 2.44, pt: [-106.8, 40.49], website: '', lodging: { type: 'motel', stars: null, features: [] } },
+    { kind: 'hotel', name: '', dist: 0.1, pt: [-106.8, 40.451], website: '' },
+    { kind: 'hotel', name: 'Base Lodge', dist: 0.21, pt: [-106.8, 40.453], website: 'https://example.com/', lodging: { type: 'hotel', stars: 4, features: ['pool'] } },
+    { kind: 'bus', name: 'Stop', dist: 0.2, pt: [-106.8, 40.4531] }, { kind: 'free', name: 'Lot', dist: 0.3, pt: [-106.8, 40.46] }
+  ];
+  const list = planner.hotelShortlist(pois);
+  assert.deepEqual(list.map((h) => h.name), ['Base Lodge', 'Far Inn']);
+  assert.equal(list[0].baseMiles, 0.2);
+  assert.ok(list[0].busMiles < 0.05);
+  const facts = planner.hotelFacts(list, { name: 'Testville' }, 'Colorado', 'a pool');
+  assert.equal(facts.mode, 'hotel');
+  assert.equal(facts.hotels[0].website, true);
+  assert.equal(facts.hotels[0].pt, undefined);
+  assert.equal(planner.hotelShortlist([{ kind: 'hotel', name: 'Solo', dist: 1, pt: [0, 0] }])[0].busMiles, null);
+});

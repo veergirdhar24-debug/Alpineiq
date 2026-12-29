@@ -53,6 +53,9 @@ test('hotel websites are kept only when they are ordinary web links', () => {
   const hotels = osm.parse(sample, base).pois.filter((p) => p.kind === 'hotel');
   assert.equal(hotels[0].website, 'https://example.com/stay');
   assert.equal(hotels[1].website, '');
+  assert.deepEqual(hotels[0].lodging, { type: 'hotel', stars: null, features: [] });
+  const tagged = osm.parse([{ type: 'node', id: 1, lon: -106.8, lat: 40.45, tags: { tourism: 'guest_house', name: 'G', stars: '3', swimming_pool: 'yes', sauna: 'no', internet_access: 'wlan', dog: 'yes' } }], base).pois[0];
+  assert.deepEqual(tagged.lodging, { type: 'guest house', stars: 3, features: ['pool', 'wifi', 'pets allowed'] });
 });
 
 test('pieces of one run are joined and take the hardest difficulty', () => {

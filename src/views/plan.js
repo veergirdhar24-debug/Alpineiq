@@ -70,6 +70,54 @@
       return el('div', {}, [el('h3', { text: 'Want it in words?' }), button, box]);
     }
 
+    // Describe what you want, and the assistant picks from the hotels on the map.
+    function hotelBlock(data) {
+      const list = AIQ.planner.hotelShortlist(data.pois);
+      const head = el('h3', { text: 'Find a place to stay' });
+      if (!list.length) return el('div', {}, [head, el('p', { class: 'muted', text: 'No named hotels are mapped near this base yet.' })]);
+
+      const facts = (h) => [h.type, h.baseMiles.toFixed(1) + ' mi from the base',
+        h.busMiles == null ? null : 'stop ' + (h.busMiles < 0.1 ? 'within 0.1 mi' : h.busMiles.toFixed(1) + ' mi away'),
+        h.stars ? h.stars + ' stars' : null].concat(h.features).filter(Boolean).join(' · ');
+      const card = (h, tag) => el('div', { class: 'run static' }, [
+        el('span', { class: 'run-main' }, [el('strong', { text: h.name }), el('small', { text: facts(h) })]),
+        tag ? el('span', { class: 'score', text: tag }) : null,
+        h.website ? el('a', { class: 'btn', href: h.website, target: '_blank', rel: 'noopener', text: 'Website' }) : null
+      ]);
+      const caveat = () => el('p', { class: 'muted', text: 'Prices, availability and reviews are not known here. Check the hotel before you book.' });
+      const closest = el('div', {}, [el('p', { class: 'muted', text: 'Closest to the base:' })].concat(list.slice(0, 5).map((h) => card(h))).concat([caveat()]));
+      if (!AIQ.config.aiUrl) return el('div', {}, [head, closest]);
+
+      const answer = el('div', { class: 'ai' });
+      const wish = el('textarea', { class: 'field', rows: '3', maxlength: '300', 'aria-label': 'What you want in a place to stay',
+        placeholder: 'For example: walking distance to the lifts, a pool, and near a shuttle stop' });
+      const ask = el('button', { class: 'btn primary', type: 'button', text: 'Find my best match', onclick: () => {
+        const words = wish.value.trim();
+        if (words.length < 3) { fill(answer, [el('p', { class: 'state', text: 'Say what you want first.' })]); return; }
+        ask.disabled = true;
+        fill(answer, [el('p', { class: 'state', text: 'Looking through ' + list.length + ' places.' })]);
+        fetch(AIQ.config.aiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+          body: JSON.stringify(AIQ.planner.hotelFacts(list, resort, AIQ.states[resort.state], words)) })
+          .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+          .then(({ ok, j }) => {
+            if (dead) return;
+            ask.disabled = false;
+            if (!ok || !j.text) throw new Error('unavailable');
+            const best = Number.isInteger(j.pick) ? list[j.pick] : null;
+            fill(answer, [best ? card(best, 'Best match') : null, el('p', { class: 'ai-text', text: j.text }),
+              el('p', { class: 'muted', text: 'Chosen by AI from ' + list.length + ' mapped places, using only distance, type and the details the map records. ' +
+                'Prices, availability and reviews are not known here. Check the hotel before you book.' })]);
+          })
+          .catch(() => {
+            if (dead) return;
+            ask.disabled = false;
+            fill(answer, [el('p', { class: 'state', text: 'The AI is unavailable right now. The free daily allowance may be used up. The closest places are listed below.' })]);
+          });
+      } });
+      return el('div', {}, [head, el('p', { class: 'muted', text: 'Describe what you want and the AI picks the best match from the hotels on the map.' }),
+        wish, ask, answer, closest]);
+    }
+
     function build() {
       if (!resort) { status.textContent = 'Choose a resort first.'; return; }
       out.replaceChildren();
@@ -99,7 +147,8 @@
             place('Closest bus or shuttle stop', n.bus, 'none mapped nearby'),
             el('div', {}, day.notes.map((t) => el('p', { class: 'muted', text: t }))),
             el('a', { class: 'btn', href: '#/mountain?resort=' + resort.id, text: 'See these on the mountain map' }),
-            aiBlock(day, data)
+            aiBlock(day, data),
+            hotelBlock(data)
           ]);
         })
         .catch(() => {
