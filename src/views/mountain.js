@@ -135,7 +135,7 @@
       el('aside', { class: 'card panel' }, [
         picker,
         el('h1', { class: 'h2', text: resort.name }),
-        el('p', { class: 'muted', text: AIQ.states[resort.state] }),
+        el('p', { class: 'muted' }, [AIQ.states[resort.state] + ' · ', el('a', { href: '#/conditions?resort=' + resort.id, text: 'Conditions' }), ' · ', el('a', { href: '#/plan?resort=' + resort.id, text: 'Plan a day' })]),
         prefs.surveyDone ? null : el('p', { class: 'muted' }, ['Runs are not scored until you ', el('a', { href: '#/you', text: 'say how you ski' }), '.']),
         filters, status, summary, list, getting,
         el('p', { class: 'muted', text: 'F free parking · P paid parking · ? fee not recorded · bus icon shuttle or bus stop · H hotel. Click a hotel to open its website.' })

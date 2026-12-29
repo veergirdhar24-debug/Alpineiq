@@ -49,13 +49,16 @@
       if (scope !== 'all' && r.state !== scope) setScope('all', false);
       selected = r;
       for (const t of tiles.querySelectorAll('a')) t.setAttribute('href', mountainLink());
+      const live = links.querySelector('[data-follow]');
+      if (live) live.setAttribute('href', '#/conditions?resort=' + r.id);
       detail.replaceChildren(
         pickHead(r.name),
         el('p', { class: 'muted', text: AIQ.states[r.state] }),
         el('p', { text: 'Resort match scores are not shown yet. They need terrain and snow data that has not been connected, and AlpineIQ does not guess.' }),
         el('div', { class: 'row' }, [
           el('a', { class: 'btn primary', href: '#/mountain?resort=' + r.id, text: 'Open the mountain map' }),
-          el('a', { class: 'btn', href: '#/plan?resort=' + r.id, text: 'Plan a day here' })
+          el('a', { class: 'btn', href: '#/plan?resort=' + r.id, text: 'Plan a day here' }),
+          el('a', { class: 'btn', href: '#/conditions?resort=' + r.id, text: 'Conditions' })
         ])
       );
       if (map) map.flyTo({ center: [r.lon, r.lat], zoom: 10.5 });
@@ -78,7 +81,7 @@
     const links = el('div', { class: 'card' }, [
       el('h2', { class: 'card-title' }, [icon('link', 26), 'Quick Links']),
       quick('map', 'Trail Maps', { href: '#/mountain' }),
-      quick('snow', 'Live Conditions', {}, 'Not connected yet'),
+      quick('snow', 'Live Conditions', { href: '#/conditions', 'data-follow': 'conditions' }),
       quick('calendar', 'Resort Events', {}, 'Not connected yet')
     ]);
 

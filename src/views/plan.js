@@ -159,7 +159,7 @@
             el('h2', { text: title }),
             el('p', { class: 'muted', text: 'A shortlist in order for each day. Repeat the ones you like; it is not a count of how many runs fit in the time.' +
               (days.length > 1 ? ' Each day leads with runs the earlier days did not use.' : '') }),
-            days.length > 1 || days[0].label ? el('p', { class: 'muted', text: 'Snow, weather and what is open on these dates are not connected yet, so the plan is the same whatever the forecast.' }) : null
+            days.length > 1 || days[0].label ? el('p', { class: 'muted' }, ['The plan does not change with the forecast yet, and what is open on these dates is not known. ', el('a', { href: '#/conditions?resort=' + resort.id, text: 'See the weather at ' + resort.name }), '.']) : null
           ].concat(days.map(dayBlock)).concat([
             el('h3', { text: 'Getting there' }),
             place('Closest free parking', n.free, 'none marked as free'),
