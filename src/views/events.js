@@ -26,7 +26,7 @@
     fill(out, [
       el('h2', { text: resort.name + ', ' + state }),
       el('div', { class: 'card narrow' }, [
-        el('p', { text: 'AlpineIQ does not have an events feed yet, so no events are listed here. Nothing is made up to fill the gap. These take you to the real calendar:' }),
+        el('p', { text: 'SlopeWise does not have an events feed yet, so no events are listed here. Nothing is made up to fill the gap. These take you to the real calendar:' }),
         site,
         el('a', { class: 'btn', href: AIQ.events.searchUrl(resort, state), target: '_blank', rel: 'noopener', text: 'Search for events at ' + resort.name }),
         el('p', { class: 'muted', text: 'Events change often and can be cancelled for weather. Confirm with the resort before you travel.' })

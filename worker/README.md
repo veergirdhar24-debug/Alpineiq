@@ -1,4 +1,4 @@
-# AlpineIQ planning assistant (Cloudflare Worker)
+# SlopeWise planning assistant (Cloudflare Worker)
 
 This small server turns the app's plan into a written paragraph using Cloudflare Workers AI.
 It uses the free daily allowance. On the free plan it stops with an error when the allowance

@@ -1,4 +1,4 @@
-# AlpineIQ
+# SlopeWise
 
 Ski resort maps and run suggestions for ten US states: Colorado, Utah, California, Wyoming, Montana, Idaho, Washington, Oregon, New Mexico and Vermont.
 
@@ -16,7 +16,7 @@ Ski resort maps and run suggestions for ten US states: Colorado, Utah, Californi
 
 ## Run it
 
-Live site: https://veergirdhar24-debug.github.io/alpineiq/ (once GitHub Pages is switched on for this repo: Settings, Pages, deploy from the `main` branch, root folder). Every push to `main` updates it.
+Live site: https://slopewise.org (served by GitHub Pages from the `main` branch; the `CNAME` file sets the address). Every push to `main` updates it.
 
 To run it from your own computer instead, open `index.html` in Chrome or Edge. There is nothing to install. It needs an internet connection for the map.
 
@@ -63,7 +63,7 @@ Resort match scores, an events feed, resort snow reports, live lift and trail st
 
 ## Data and credits
 
-- Map data © OpenStreetMap contributors, under the Open Database License (ODbL). Anything AlpineIQ derives from it must stay open under the same licence.
+- Map data © OpenStreetMap contributors, under the Open Database License (ODbL). Anything SlopeWise derives from it must stay open under the same licence.
 - Base map from OpenFreeMap (OpenMapTiles schema). Map engine: MapLibre GL JS.
 - Weather data by Open-Meteo.com, under CC BY 4.0. Their free service is for non-commercial use; a commercial launch needs their paid plan.
 - Elevation from Mapzen terrain tiles hosted on AWS Open Data.

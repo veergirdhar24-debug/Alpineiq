@@ -4,7 +4,7 @@
   function about(mount) {
     const { el } = AIQ.ui;
     mount.append(el('header', { class: 'hero' }, [
-      el('h1', { text: 'About AlpineIQ' }),
+      el('h1', { text: 'About SlopeWise' }),
       el('p', { class: 'muted', text: 'Ski resort maps and run suggestions, built around how you ski.' })
     ]), el('div', { class: 'card narrow' }, [
       el('h2', { text: 'What it does today' }),

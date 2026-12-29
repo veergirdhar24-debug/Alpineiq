@@ -1,4 +1,4 @@
-// Resort events. There is no open feed of ski-resort events, so AlpineIQ does not
+// Resort events. There is no open feed of ski-resort events, so SlopeWise does not
 // list any. It finds the resort's own website from the map data and links to it.
 (function (root) {
   const osm = typeof require === 'function' ? require('./osm.js') : root.AIQ.osm;

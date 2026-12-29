@@ -1,4 +1,4 @@
-// AlpineIQ planning assistant: a small Cloudflare Worker.
+// SlopeWise planning assistant: a small Cloudflare Worker.
 // The page sends it facts the app already worked out (runs that fit, parking, stops).
 // It asks a Workers AI model to turn those facts into a short written plan.
 // There is no API key: the model is attached to the Worker as the "AI" binding.
@@ -145,7 +145,7 @@ const json = (data, status) => new Response(JSON.stringify(data), { status, head
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET') return json({ ok: true, service: 'AlpineIQ planning assistant', version: VERSION, aiAttached: !!(env && env.AI) }, 200);
+    if (request.method === 'GET') return json({ ok: true, service: 'SlopeWise planning assistant', version: VERSION, aiAttached: !!(env && env.AI) }, 200);
     if (request.method !== 'POST') return json({ error: 'Send a POST request with the plan facts.' }, 405);
 
     let body;

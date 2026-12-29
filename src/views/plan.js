@@ -14,7 +14,7 @@
 
     const head = el('header', { class: 'hero' }, [
       el('h1', { text: 'Plan a ski day' }),
-      el('p', { class: 'muted', text: 'Pick a mountain and your dates. AlpineIQ orders the runs that fit you and names the lift for each.' })
+      el('p', { class: 'muted', text: 'Pick a mountain and your dates. SlopeWise orders the runs that fit you and names the lift for each.' })
     ]);
 
     if (!prefs.surveyDone) {

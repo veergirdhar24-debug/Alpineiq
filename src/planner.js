@@ -1,4 +1,4 @@
-// AlpineIQ's own day planner. No AI: it orders the runs that fit the skier.
+// SlopeWise's own day planner. No AI: it orders the runs that fit the skier.
 // It only uses runs from the map data and never invents one.
 (function (root) {
   const scoring = typeof require === 'function' ? require('./scoring.js') : root.AIQ.scoring;
