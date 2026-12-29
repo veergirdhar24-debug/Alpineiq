@@ -16,7 +16,9 @@ Ski resort maps and run suggestions for ten US states: Colorado, Utah, Californi
 
 ## Run it
 
-Open `index.html` in Chrome or Edge. There is nothing to install. It needs an internet connection for the map.
+Live site: https://veergirdhar24-debug.github.io/alpineiq/ (once GitHub Pages is switched on for this repo: Settings, Pages, deploy from the `main` branch, root folder). Every push to `main` updates it.
+
+To run it from your own computer instead, open `index.html` in Chrome or Edge. There is nothing to install. It needs an internet connection for the map.
 
 ## Home page photo
 
