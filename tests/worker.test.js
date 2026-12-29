@@ -42,11 +42,17 @@ test('the worker returns the model text, and handles both reply shapes', async (
 test('bad requests and model failures get clear errors', async () => {
   const worker = (await load()).default;
   const env = { AI: { run: async () => { throw new Error('quota'); } } };
-  assert.equal((await worker.fetch(new Request('https://example.test/'), env)).status, 405);
+  const info = await worker.fetch(new Request('https://example.test/'), env);
+  assert.equal(info.status, 200);
+  assert.equal((await info.json()).aiAttached, true);
+  assert.equal((await worker.fetch(new Request('https://example.test/', { method: 'PUT' }), env)).status, 405);
   assert.equal((await worker.fetch(post('not json'), env)).status, 400);
   assert.equal((await worker.fetch(post({ resort: 'X' }), env)).status, 400);
   assert.equal((await worker.fetch(post('x'.repeat(9000)), env)).status, 413);
-  assert.equal((await worker.fetch(post(good), env)).status, 503);
+  const failed = await worker.fetch(post(good), env);
+  assert.equal(failed.status, 503);
+  assert.match((await failed.json()).detail, /gemma.*quota.*llama.*quota/);
+  assert.match((await (await worker.fetch(post(good), {})).json()).detail, /no AI binding/);
   assert.equal((await worker.fetch(new Request('https://example.test/', { method: 'OPTIONS' }), env)).status, 204);
 });
 
@@ -80,6 +86,24 @@ test('the worker answers a hotel request with a pick and a reason', async () => 
   let seen;
   const res = await worker.fetch(post(hotelReq), { AI: { run: async (m, input) => { seen = input; return { response: 'PICK: 2\nBase Lodge has a pool. Price is not known.' }; } } });
   assert.deepEqual(await res.json(), { pick: 1, text: 'Base Lodge has a pool. Price is not known.' });
-  assert.equal(seen.max_tokens, 260);
+  assert.equal(seen.max_tokens, 500);
   assert.equal((await worker.fetch(post({ mode: 'hotel', resort: 'X' }), {})).status, 400);
+});
+
+test('a second model is used when the first fails or returns nothing', async () => {
+  const worker = (await load()).default;
+  const used = [];
+  const env = { AI: { run: async (model) => { used.push(model); if (used.length === 1) throw new Error('model not found'); if (used.length === 2) return { response: '' }; return { response: 'Third time lucky.' }; } } };
+  assert.equal((await (await worker.fetch(post(good), env)).json()).text, 'Third time lucky.');
+  assert.equal(used.length, 3);
+});
+
+test('text is found in every reply shape', async () => {
+  const { readText } = await load();
+  assert.equal(readText({ response: ' a ' }), 'a');
+  assert.equal(readText({ choices: [{ message: { content: 'b' } }] }), 'b');
+  assert.equal(readText({ choices: [{ message: { content: [{ type: 'text', text: 'c' }] } }] }), 'c');
+  assert.equal(readText({ result: { response: 'd' } }), 'd');
+  assert.equal(readText({ output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'e' }] }] }), 'e');
+  assert.equal(readText({ usage: {} }), '');
 });

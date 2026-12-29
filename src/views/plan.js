@@ -45,6 +45,9 @@
     ]);
     const section = (title, list) => (list.length ? el('div', {}, [el('h3', { text: title })].concat(list.map(runRow))) : null);
 
+    // The reason the assistant gave, shown small so a problem can be tracked down.
+    const why = (err) => el('p', { class: 'muted detail-line', text: 'Technical detail: ' + String((err && err.message) || err).slice(0, 500) });
+
     function aiBlock(day, data) {
       const url = AIQ.config.aiUrl;
       if (!url) return el('p', { class: 'muted', text: 'The AI write-up is switched off until the planning assistant is set up. The plan above is complete without it.' });
@@ -57,14 +60,14 @@
           .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
           .then(({ ok, j }) => {
             if (dead) return;
-            if (!ok || !j.text) throw new Error('unavailable');
+            if (!ok || !j.text) throw new Error(j.detail || j.error || 'The assistant sent an empty reply.');
             fill(box, [el('p', { class: 'ai-text', text: j.text }),
               el('p', { class: 'muted', text: 'Written by AI from the list above. If the two disagree, trust the list.' })]);
           })
-          .catch(() => {
+          .catch((err) => {
             if (dead) return;
             button.disabled = false;
-            fill(box, [el('p', { class: 'state', text: 'The AI write-up is unavailable right now. The free daily allowance may be used up. Your plan above is complete without it.' })]);
+            fill(box, [el('p', { class: 'state', text: 'The AI write-up is unavailable right now. Your plan above is complete without it.' }), why(err)]);
           });
       } });
       return el('div', {}, [el('h3', { text: 'Want it in words?' }), button, box]);
@@ -102,16 +105,16 @@
           .then(({ ok, j }) => {
             if (dead) return;
             ask.disabled = false;
-            if (!ok || !j.text) throw new Error('unavailable');
+            if (!ok || !j.text) throw new Error(j.detail || j.error || 'The assistant sent an empty reply.');
             const best = Number.isInteger(j.pick) ? list[j.pick] : null;
             fill(answer, [best ? card(best, 'Best match') : null, el('p', { class: 'ai-text', text: j.text }),
               el('p', { class: 'muted', text: 'Chosen by AI from ' + list.length + ' mapped places, using only distance, type and the details the map records. ' +
                 'Prices, availability and reviews are not known here. Check the hotel before you book.' })]);
           })
-          .catch(() => {
+          .catch((err) => {
             if (dead) return;
             ask.disabled = false;
-            fill(answer, [el('p', { class: 'state', text: 'The AI is unavailable right now. The free daily allowance may be used up. The closest places are listed below.' })]);
+            fill(answer, [el('p', { class: 'state', text: 'The AI is unavailable right now. The closest places are listed below.' }), why(err)]);
           });
       } });
       return el('div', {}, [head, el('p', { class: 'muted', text: 'Describe what you want and the AI picks the best match from the hotels on the map.' }),

@@ -178,3 +178,4 @@ a.quick:hover { transform: translateX(4px); }
 .btn[disabled] { opacity: 0.6; cursor: default; }
 textarea.field { resize: vertical; margin: 6px 0 10px; }
 .run.static .btn { padding: 6px 12px; flex: none; }
+.detail-line { font-size: 12px; word-break: break-word; }

@@ -3,7 +3,9 @@
 // It asks a Workers AI model to turn those facts into a short written plan.
 // There is no API key: the model is attached to the Worker as the "AI" binding.
 
-const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+const VERSION = 3;
+// Tried in order. If one is unavailable or returns nothing, the next one is used.
+const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fp8-fast'];
 const LEVELS = ['green', 'blue', 'black', 'double'];
 const PARTS = ['warmup', 'main', 'finish'];
 const CORS = {
@@ -105,11 +107,44 @@ export function readPick(written, count) {
   return n >= 1 && n <= count ? { pick: n - 1, text: written.slice(m[0].length).trim() } : { pick: null, text: written.replace(/^\s*PICK:[^\n]*\n?/i, '').trim() };
 }
 
+// Models reply in a few different shapes. This finds the written text in any of them.
+export function readText(out) {
+  if (typeof out === 'string') return out.trim();
+  if (!out || typeof out !== 'object') return '';
+  const parts = (c) => (Array.isArray(c) ? c.map((p) => (typeof p === 'string' ? p : (p && (p.text || p.content)) || '')).join('') : c);
+  const tries = [
+    out.response, out.output_text, out.text,
+    out.choices && out.choices[0] && out.choices[0].message && parts(out.choices[0].message.content),
+    out.choices && out.choices[0] && out.choices[0].text,
+    out.result && readText(out.result),
+    Array.isArray(out.output) && out.output.map((o) => (o && o.type === 'message' ? parts(o.content) : '')).join('')
+  ];
+  for (const t of tries) if (typeof t === 'string' && t.trim()) return t.trim();
+  return '';
+}
+
+async function ask(env, messages, maxTokens) {
+  if (!env || !env.AI || typeof env.AI.run !== 'function') return { text: '', detail: 'The Worker has no AI binding named AI.' };
+  const problems = [];
+  for (const model of MODELS) {
+    try {
+      const out = await env.AI.run(model, { messages, max_tokens: maxTokens });
+      const written = readText(out);
+      if (written) return { text: written, model };
+      problems.push(model + ': empty reply with fields ' + (out && typeof out === 'object' ? Object.keys(out).join(',') : typeof out));
+    } catch (e) {
+      problems.push(model + ': ' + String((e && e.message) || e).slice(0, 160));
+    }
+  }
+  return { text: '', detail: problems.join(' | ') };
+}
+
 const json = (data, status) => new Response(JSON.stringify(data), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, CORS) });
 
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (request.method === 'GET') return json({ ok: true, service: 'AlpineIQ planning assistant', version: VERSION, aiAttached: !!(env && env.AI) }, 200);
     if (request.method !== 'POST') return json({ error: 'Send a POST request with the plan facts.' }, 405);
 
     let body;
@@ -124,15 +159,10 @@ export default {
     const facts = hotel ? cleanHotel(body) : clean(body);
     if (!facts) return json({ error: hotel ? 'The hotel request was missing or incomplete.' : 'The plan facts were missing or incomplete.' }, 400);
 
-    try {
-      const out = await env.AI.run(MODEL, { messages: hotel ? buildHotelMessages(facts) : buildMessages(facts), max_tokens: hotel ? 260 : 400 });
-      const written = (out && (out.response || (out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content))) || '';
-      if (!String(written).trim()) return json({ error: 'The model returned nothing.' }, 502);
-      if (hotel) return json(readPick(String(written).trim(), facts.hotels.length), 200);
-      return json({ text: String(written).trim() }, 200);
-    } catch (e) {
-      // Most often this is the free daily allowance running out.
-      return json({ error: 'The AI is unavailable right now.' }, 503);
-    }
+    const reply = await ask(env, hotel ? buildHotelMessages(facts) : buildMessages(facts), hotel ? 500 : 600);
+    // Most often a failure is the free daily allowance running out. The detail says what actually happened.
+    if (!reply.text) return json({ error: 'The AI is unavailable right now.', detail: reply.detail }, 503);
+    if (hotel) return json(readPick(reply.text, facts.hotels.length), 200);
+    return json({ text: reply.text }, 200);
   }
 };
